@@ -662,3 +662,17 @@ def test_multiline_annotation_text_survives_round_trip(text: str):
 
     edf.drop_annotations("after")
     assert edf.annotations == annotations[:1]
+
+
+@pytest.mark.parametrize("onset", [0.0, 0.375])
+def test_multiple_texts_in_same_tal_with_newline(onset: float):
+    annotations = (
+        EdfAnnotation(onset, 0.5, "first\nsecond"),
+        EdfAnnotation(onset, 0.5, "co-tag"),
+    )
+    edf = Edf([EdfSignal(np.arange(10), 1)], annotations=annotations)
+    reopened = read_edf(edf.to_bytes())
+    assert reopened.annotations == annotations
+
+    reopened.drop_annotations("co-tag")
+    assert read_edf(reopened.to_bytes()).annotations == annotations[:1]
