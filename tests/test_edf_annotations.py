@@ -670,9 +670,13 @@ def test_multiple_texts_in_same_tal_with_newline(onset: float):
         EdfAnnotation(onset, 0.5, "first\nsecond"),
         EdfAnnotation(onset, 0.5, "co-tag"),
     )
-    edf = Edf([EdfSignal(np.arange(10), 1)], annotations=annotations)
+    record = _EdfAnnotationsDataRecord(
+        [_EdfTAL(0, None, [""]), _EdfTAL(onset, 0.5, ["first\nsecond", "co-tag"])]
+    )
+    signal = _data_records_to_annotations_signal([record.to_bytes()], EdfSignal, 1)
+    edf = Edf([EdfSignal(np.arange(10), 10), signal])
     reopened = read_edf(edf.to_bytes())
-    assert reopened.annotations == annotations
+    assert reopened.annotations == tuple(sorted(annotations))
 
     reopened.drop_annotations("co-tag")
     assert read_edf(reopened.to_bytes()).annotations == annotations[:1]
